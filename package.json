@@ -22,7 +22,7 @@
     "@astrojs/cloudflare": "^14.4.9",
     "@astrojs/rss": "^4.0.19",
     "@astrojs/sitemap": "^3.7.6",
-    "@notionhq/client": "^5.31.1",
+    "@notionhq/client": "^5.32.0",
     "@tailwindcss/vite": "^4.3.5",
     "astro": "^7.4.13",
     "rss-parser": "^3.13.0",
