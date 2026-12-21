@@ -6,10 +6,10 @@ import {
   getManualNewsItems,
 } from './notion';
 import Parser from 'rss-parser';
-import { zennFeedUrl } from './config';
+import { noteCreator, zennFeedUrl } from './config';
 import { safeLinkUrl } from './url';
 
-export type NewsCategory = 'site' | 'note' | 'zenn' | 'manual';
+export type NewsCategory = 'site' | 'note' | 'note-paid' | 'zenn' | 'manual';
 
 export interface NewsFeedItem {
   id: string;
@@ -30,6 +30,7 @@ export interface NewsCategoryMeta {
 export const newsCategories: NewsCategoryMeta[] = [
   { value: 'site', label: 'サイト更新', icon: 'fa-solid fa-screwdriver-wrench' },
   { value: 'note', label: 'お知らせ(note)', icon: 'fa-solid fa-bullhorn' },
+  { value: 'note-paid', label: '有料記事(note)', icon: 'fa-solid fa-coins' },
   { value: 'zenn', label: '技術記事(Zenn)', icon: 'fa-solid fa-code' },
   { value: 'manual', label: 'その他', icon: 'fa-solid fa-ellipsis' },
 ];
@@ -129,6 +130,29 @@ async function getFeedItems(feedUrl: string, category: 'note' | 'zenn'): Promise
   }
 }
 
+// noteのRSSには価格が無いため、記事一覧のAPI(非公式)から有料記事のURLを集める。
+// 1ページ6件前後なので、RSSから取り込む件数(EXTERNAL_FEED_LIMIT)を覆える分だけ読む
+const NOTE_API_MAX_PAGES = 10;
+
+async function getPaidNoteUrls(): Promise<Set<string>> {
+  const urls = new Set<string>();
+  try {
+    for (let page = 1; page <= NOTE_API_MAX_PAGES; page++) {
+      const res = await fetch(`https://note.com/api/v2/creators/${noteCreator}/contents?kind=note&page=${page}`);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const { data } = (await res.json()) as {
+        data: { contents: { noteUrl: string; price: number }[]; isLastPage: boolean };
+      };
+      for (const note of data.contents) if (note.price > 0) urls.add(note.noteUrl);
+      if (data.isLastPage) break;
+    }
+  } catch (err) {
+    // 取れなかった時は、有料記事も「お知らせ(note)」のまま載せる
+    console.error('[note] 有料記事の一覧の取得に失敗しました:', err);
+  }
+  return urls;
+}
+
 /**
  * Notion 4DB(ギャラリー/小説/ツールボックス/仕事履歴)・手動投稿DB・note・Zenn の
  * 更新情報を1つの時系列リストに統合します。ビルド時に取得するため、
@@ -137,13 +161,14 @@ async function getFeedItems(feedUrl: string, category: 'note' | 'zenn'): Promise
 export async function getAllNewsItems(): Promise<NewsFeedItem[]> {
   const noteFeedUrl = import.meta.env.RSS_FEED_URL;
 
-  const [gallery, novels, toolbox, works, manual, noteItems, zennItems] = await Promise.all([
+  const [gallery, novels, toolbox, works, manual, noteItems, paidNoteUrls, zennItems] = await Promise.all([
     getGalleryItems(),
     getNovelItems(),
     getToolboxItems(),
     getWorkHistory(),
     getManualNewsItems(),
     noteFeedUrl ? getFeedItems(noteFeedUrl, 'note') : Promise.resolve([]),
+    noteFeedUrl ? getPaidNoteUrls() : Promise.resolve(new Set<string>()),
     getFeedItems(zennFeedUrl, 'zenn'),
   ]);
 
@@ -165,7 +190,7 @@ export async function getAllNewsItems(): Promise<NewsFeedItem[]> {
       link: `/news/${item.id}/`,
       external: false,
     })),
-    ...noteItems,
+    ...noteItems.map((item) => (paidNoteUrls.has(item.link!) ? { ...item, category: 'note-paid' as const } : item)),
     ...zennItems,
   ];
 

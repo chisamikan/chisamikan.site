@@ -58,3 +58,6 @@ export const supportLinks = [
 
 // プロフィールページの「技術文書」セクションで表示するZennの記事フィード
 export const zennFeedUrl = 'https://zenn.dev/chisamikan/feed';
+
+// お知らせで有料記事を見分けるために、価格を問い合わせるnoteのクリエイター名
+export const noteCreator = 'chisamikan';
