@@ -19,7 +19,7 @@
     "postinstall": "npm run cf-typegen"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.7",
     "@notionhq/client": "^5.35.0",
