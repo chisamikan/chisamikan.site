@@ -21,10 +21,10 @@
   "dependencies": {
     "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/rss": "^4.0.20",
-    "@astrojs/sitemap": "^3.7.7",
-    "@notionhq/client": "^5.35.0",
+    "@astrojs/sitemap": "^3.7.8",
+    "@notionhq/client": "^5.35.2",
     "@tailwindcss/vite": "^4.3.5",
-    "astro": "^7.5.0",
+    "astro": "^7.5.2",
     "rss-parser": "^3.13.0",
     "tailwindcss": "^4.0.0"
   },
