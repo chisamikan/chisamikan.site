@@ -1,0 +1,98 @@
+import { defineCollection } from 'astro:content';
+import sanitizeHtml, { type Attributes } from 'sanitize-html';
+import { getToolboxItems } from './lib/notion';
+
+// READMEの中の見出しのidが、ページ側のid(lightbox など)と重ならないようにする
+const ID_PREFIX = 'readme-';
+
+// READMEの中の相対パスは、GitHubと同じくリポジトリの一番上を基準にする
+function resolveUrl(url: string, base: string): string {
+  return URL.parse(url.replace(/^\/(?!\/)/, ''), base)?.href ?? '';
+}
+
+function readmeToSafeHtml(html: string, repo: string): string {
+  return sanitizeHtml(html, {
+    allowedTags: [...sanitizeHtml.defaults.allowedTags, 'img', 'input', 'details', 'summary', 'del', 'ins'],
+    allowedAttributes: {
+      '*': ['id', 'align'],
+      a: ['href', 'target', 'rel'],
+      img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+      input: [{ name: 'type', values: ['checkbox'] }, 'checked', 'disabled'],
+      ol: ['start'],
+      pre: ['tabindex'],
+      td: ['colspan', 'rowspan', 'style'],
+      th: ['colspan', 'rowspan', 'style'],
+    },
+    allowedStyles: { '*': { 'text-align': [/^(left|center|right)$/] } },
+    allowedSchemes: ['https', 'http', 'mailto'],
+    transformTags: {
+      // h1はページの見出し(ツール名)だけにする
+      h1: 'h2',
+      a: (tagName, { href, id }) => {
+        const attribs: Attributes = id ? { id } : {};
+        if (href?.startsWith('#')) attribs.href = `#${ID_PREFIX}${href.slice(1)}`;
+        else if (href) {
+          attribs.href = resolveUrl(href, `https://github.com/${repo}/blob/HEAD/`);
+          if (attribs.href.startsWith('http')) Object.assign(attribs, { target: '_blank', rel: 'noopener noreferrer' });
+        }
+        return { tagName, attribs };
+      },
+      img: (tagName, { __astro_image_: astroImage, ...attribs }) => {
+        // Markdown記法の相対パスの画像は、Astroが後で差し替えるための目印(JSON)に置き換えている
+        const src: string = astroImage ? JSON.parse(astroImage).src : (attribs.src ?? '');
+        return {
+          tagName,
+          attribs: {
+            ...attribs,
+            src: resolveUrl(src, `https://raw.githubusercontent.com/${repo}/HEAD/`),
+            loading: 'lazy',
+          },
+        };
+      },
+      input: (tagName, attribs) => ({ tagName, attribs: { ...attribs, disabled: '' } }),
+      // 横にはみ出したコードを、キーボードでもスクロールできるようにする
+      pre: (tagName) => ({ tagName, attribs: { tabindex: '0' } }),
+      '*': (tagName, attribs) => ({
+        tagName,
+        attribs: attribs.id ? { ...attribs, id: ID_PREFIX + attribs.id } : attribs,
+      }),
+    },
+  })
+    .replaceAll('<table>', '<div class="readme-table" role="region" aria-label="表" tabindex="0"><table>')
+    .replaceAll('</table>', '</table></div>');
+}
+
+// ツールボックスの配布ページに載せるREADME。Markdownの変換はWorkers上(ページの生成)では動かないため、
+// Node.jsで動くコンテンツコレクションの読み込み時に済ませる
+const toolboxReadme = defineCollection({
+  loader: {
+    name: 'toolbox-readme',
+    load: async ({ store, renderMarkdown, logger }) => {
+      // 前回のビルドの内容が残っていると、消えたREADMEを載せ続けてしまう
+      store.clear();
+      const items = await getToolboxItems();
+      await Promise.all(
+        items.map(async ({ id, title, distribution }) => {
+          if (!distribution) return;
+          const { repo } = distribution;
+          try {
+            // GitHubのAPIは回数制限(1時間60回)をビルド環境の他の利用者と分け合うため、ファイルを直接読む
+            const res = await fetch(`https://raw.githubusercontent.com/${repo}/HEAD/README.md`, {
+              signal: AbortSignal.timeout(10_000),
+            });
+            if (!res.ok) throw new Error(`HTTP ${res.status}`);
+            const { html } = await renderMarkdown(await res.text());
+            // ページの見出しと同じツール名が二重に並ばないようにする
+            const body = html.replace(/^\s*<h1[^>]*>([^<]*)<\/h1>/, (h1, text) => (text.trim() === title ? '' : h1));
+            store.set({ id, data: {}, rendered: { html: readmeToSafeHtml(body, repo) } });
+          } catch (err) {
+            // ツール1件の不調でサイト全体の更新を止めない。ページ側でGitHubへ案内する
+            logger.warn(`READMEを取得できませんでした (${repo}): ${err}`);
+          }
+        }),
+      );
+    },
+  },
+});
+
+export const collections = { toolboxReadme };

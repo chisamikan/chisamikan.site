@@ -615,6 +615,38 @@ html.theme-transition::view-transition-new(root) {
     @apply cursor-default rounded-lg border border-glass-border-subtle bg-surface shadow-card;
   }
 
+  /* 配布ページに取り込んだREADME(src/content.config.ts)。中のタグにはクラスを付けられないため、ここでまとめて指定する */
+  .readme {
+    @apply leading-[1.9] text-ink;
+
+    > :first-child { @apply mt-0; }
+    h2 { @apply content-heading; }
+    h3 { @apply mt-9 mb-3 text-lg font-bold; }
+    h4, h5, h6 { @apply mt-7 mb-2 font-bold; }
+    :is(h2, h3, h4, h5, h6) { @apply scroll-mt-22 leading-snug; }
+    p, ul, ol, pre, blockquote, details, .readme-table { @apply my-5; }
+    ul { @apply list-disc pl-6; }
+    ol { @apply list-decimal pl-6; }
+    li { @apply my-1.5 marker:text-ink-soft; }
+    li > :is(ul, ol) { @apply my-1.5; }
+    li:has(> input) { @apply -ml-6 list-none; }
+    a { @apply text-accent-text underline underline-offset-4 hover:text-ink; }
+    a:has(img)::after { @apply hidden; }
+    img { @apply inline-block max-w-full; }
+    hr { @apply my-10 border-ink/10; }
+    blockquote { @apply rounded-md bg-accent/8 px-5 py-4; }
+    blockquote > :first-child { @apply mt-0; }
+    blockquote > :last-child { @apply mb-0; }
+    code { @apply rounded-xs bg-ink/7 px-1.5 py-0.5 font-num text-[0.875em]; }
+    pre { @apply overflow-x-auto rounded-md border border-ink/10 bg-surface p-4 text-sm leading-relaxed; }
+    pre code { @apply bg-transparent p-0; }
+    summary { @apply cursor-pointer font-medium; }
+    .readme-table { @apply overflow-x-auto; }
+    table { @apply text-sm; }
+    th, td { @apply min-w-32 border-b border-ink/10 px-3 py-2.5 text-left align-top; }
+    th { @apply font-bold; }
+  }
+
   /* ライトボックス(拡大表示)が紐づくサムネイル画像。button要素用にカーソルを明示する */
   .lightbox-trigger {
     @apply cursor-pointer;
