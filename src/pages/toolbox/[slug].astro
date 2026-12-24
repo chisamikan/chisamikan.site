@@ -41,9 +41,11 @@ const repoUrl = `https://github.com/${repo}`;
     </div>
 
     <div class="mt-8 flex flex-col gap-3 sm:flex-row">
-      <a href={`${repoUrl}/archive/HEAD.zip`} class="no-external-icon btn-glass btn-glass-accent">
-        <i class="fa-solid fa-download"></i>ZIPでダウンロード
-      </a>
+      {item.downloadUrl && (
+        <a href={item.downloadUrl} class="no-external-icon btn-glass btn-glass-accent">
+          <i class="fa-solid fa-download"></i>ZIPでダウンロード
+        </a>
+      )}
       <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-glass">
         <i class="fa-brands fa-github"></i>GitHubで見る
       </a>

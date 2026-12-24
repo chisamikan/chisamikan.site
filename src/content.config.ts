@@ -25,9 +25,9 @@ function readmeToSafeHtml(html: string, repo: string): string {
     },
     allowedStyles: { '*': { 'text-align': [/^(left|center|right)$/] }, img: { height: [/^\d+px$/] } },
     allowedSchemes: ['https', 'http', 'mailto'],
+    // ページの見出し(ツール名)と重なるため、READMEのh1は載せない
+    exclusiveFilter: ({ tag }) => tag === 'h1',
     transformTags: {
-      // h1はページの見出し(ツール名)だけにする
-      h1: 'h2',
       a: (tagName, { href, name, id = name }) => {
         const attribs: Attributes = id ? { id } : {};
         if (href?.startsWith('#')) attribs.href = `#${ID_PREFIX}${href.slice(1)}`;
@@ -74,7 +74,7 @@ const toolboxReadme = defineCollection({
       store.clear();
       const items = await getToolboxItems();
       await Promise.all(
-        items.map(async ({ id, title, distribution }) => {
+        items.map(async ({ id, distribution }) => {
           if (!distribution) return;
           const { repo } = distribution;
           try {
@@ -86,10 +86,7 @@ const toolboxReadme = defineCollection({
             // Astroは画像のURLをdecodeURIに通すため、「95%-green」のような裸の % があると変換全体が失敗する
             const markdown = (await res.text()).replace(/!\[[^\]]*\]\([^)\s]*/g, (image) => image.replace(/%(?![\da-f]{2})/gi, '%25'));
             const { html } = await renderMarkdown(markdown);
-            // ページの見出しとツール名が二重に並ばないようにする。READMEの見出しはリポジトリ名のことが多い
-            const names = [title, repo.split('/')[1]];
-            const body = html.replace(/^\s*<h1[^>]*>([^<]*)<\/h1>/, (h1, text) => (names.includes(text.trim()) ? '' : h1));
-            store.set({ id, data: {}, rendered: { html: readmeToSafeHtml(body, repo) } });
+            store.set({ id, data: {}, rendered: { html: readmeToSafeHtml(html, repo) } });
           } catch (err) {
             // ツール1件の不調でサイト全体の更新を止めない。ページ側でGitHubへ案内する
             logger.warn(`READMEを取得できませんでした (${repo}): ${err}`);

@@ -42,6 +42,7 @@ export interface ToolboxItem {
   description: string;
   // 配布ページ(/toolbox/[slug]/)。URLがGitHubのリポジトリでなければ null
   distribution: { repo: string; slug: string; path: string } | null;
+  downloadUrl: string | null;
   createdTime: string;
 }
 
@@ -280,7 +281,8 @@ function distributionPage(name: string, url: string | null): ToolboxItem['distri
 /**
  * ツールボックス用データベースを取得します。
  * Notion側のプロパティ名(想定):
- *   Slug(title, 配布ページのアドレス) / Name(rich_text) / GithubUrl(url) / Image(files) / Description(rich_text)
+ *   Slug(title, 配布ページのアドレス) / Name(rich_text) / GithubUrl(url) /
+ *   DownloadUrl(url, 未入力なら非表示) / Image(files) / Description(rich_text)
  * (他のデータベースと異なり Published プロパティは前提にせず、作成日時の新しい順に全件取得する)
  */
 export async function getToolboxItems(): Promise<ToolboxItem[]> {
@@ -300,6 +302,7 @@ export async function getToolboxItems(): Promise<ToolboxItem[]> {
       title: richTextProp(props, 'Name') || slug || '(無題)',
       url,
       distribution: distributionPage(slug, url),
+      downloadUrl: urlProp(props, 'DownloadUrl'),
       imageUrl: imageProp(page, 'toolbox'),
       sourceImageUrl: directImageUrl(page),
       description: richTextProp(props, 'Description'),
