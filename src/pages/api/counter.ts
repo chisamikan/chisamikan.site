@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!isSameOrigin(request)) {
     return jsonResponse(0, 403);
   }
-  // 同じIPアドレスからの連続した加算は、数えずに現在値だけ返す(上限は wrangler.toml の COUNTER_RATE_LIMITER)
+  // 同じIPアドレスからの連続した加算は、数えずに現在値だけ返す(上限は cloudflare.config.ts の COUNTER_RATE_LIMITER)
   if (await isRateLimited(env.COUNTER_RATE_LIMITER, request.headers.get('CF-Connecting-IP'), 'api/counter')) {
     return jsonResponse(await getCurrentCount());
   }

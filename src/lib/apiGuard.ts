@@ -1,7 +1,7 @@
 // APIルート共通の、不正なリクエストを弾くための確認処理
 
 /**
- * 同じIPアドレスからの短時間の連続アクセスを制限します(上限は wrangler.toml の [[ratelimits]])。
+ * 同じIPアドレスからの短時間の連続アクセスを制限します(上限は cloudflare.config.ts の rateLimit)。
  * レート制限の仕組み自体が失敗した場合は、正規の利用を妨げないよう通過させます。
  */
 export async function isRateLimited(limiter: RateLimit, ip: string | null, context: string): Promise<boolean> {
