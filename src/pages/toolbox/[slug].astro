@@ -64,3 +64,27 @@ const repoUrl = `https://github.com/${repo}`;
 
   <Lightbox />
 </BaseLayout>
+
+<script>
+  document.querySelector('.readme')?.addEventListener('click', async (e) => {
+    const button = (e.target as Element).closest<HTMLButtonElement>('[data-copy]');
+    if (!button) return;
+    const label = button.querySelector('span')!;
+    try {
+      // 末尾の改行まで貼り付けると、ターミナルではそのまま実行されてしまう
+      await navigator.clipboard.writeText(button.nextElementSibling!.textContent!.replace(/\n$/, ''));
+      button.dataset.copied = '';
+      label.textContent = 'コピーしました';
+    } catch {
+      label.textContent = 'コピーできませんでした';
+    }
+    // 続けて押したときは、最後に押してから2秒後に戻す
+    clearTimeout(Number(button.dataset.timer));
+    button.dataset.timer = String(
+      setTimeout(() => {
+        delete button.dataset.copied;
+        label.textContent = 'コードをコピー';
+      }, 2000),
+    );
+  });
+</script>
