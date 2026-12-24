@@ -86,8 +86,9 @@ const toolboxReadme = defineCollection({
             // Astroは画像のURLをdecodeURIに通すため、「95%-green」のような裸の % があると変換全体が失敗する
             const markdown = (await res.text()).replace(/!\[[^\]]*\]\([^)\s]*/g, (image) => image.replace(/%(?![\da-f]{2})/gi, '%25'));
             const { html } = await renderMarkdown(markdown);
-            // ページの見出しと同じツール名が二重に並ばないようにする
-            const body = html.replace(/^\s*<h1[^>]*>([^<]*)<\/h1>/, (h1, text) => (text.trim() === title ? '' : h1));
+            // ページの見出しとツール名が二重に並ばないようにする。READMEの見出しはリポジトリ名のことが多い
+            const names = [title, repo.split('/')[1]];
+            const body = html.replace(/^\s*<h1[^>]*>([^<]*)<\/h1>/, (h1, text) => (names.includes(text.trim()) ? '' : h1));
             store.set({ id, data: {}, rendered: { html: readmeToSafeHtml(body, repo) } });
           } catch (err) {
             // ツール1件の不調でサイト全体の更新を止めない。ページ側でGitHubへ案内する
