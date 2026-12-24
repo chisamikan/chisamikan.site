@@ -269,11 +269,11 @@ export async function getWorkHistory(): Promise<WorkItem[]> {
 
 // --- ツールボックス -------------------------------------------------------------
 
-function distributionPage(title: string, url: string | null): ToolboxItem['distribution'] {
+function distributionPage(title: string, url: string | null, suffix = ''): ToolboxItem['distribution'] {
   const repo = url?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/)?.[1];
-  if (!repo) return null;
+  if (!repo || !title.trim()) return null;
   // アドレスやファイル名に使えない文字と空白は - に置き換える
-  const slug = title.trim().replace(/[\s\\/:*?"<>|#%]+/g, '-');
+  const slug = title.trim().replace(/[\s\\/:*?"<>|#%]+/g, '-') + suffix;
   return { repo, slug, path: `/toolbox/${encodeURIComponent(slug)}/` };
 }
 
@@ -291,7 +291,7 @@ export async function getToolboxItems(): Promise<ToolboxItem[]> {
   }
 
   const pages = await queryByCreatedTime(dbId);
-  return pages.map((page) => {
+  const items = pages.map((page) => {
     const props = page.properties;
     const title = titleProp(props, 'Name');
     const url = urlProp(props, 'URL');
@@ -306,6 +306,12 @@ export async function getToolboxItems(): Promise<ToolboxItem[]> {
       createdTime: page.created_time,
     };
   });
+  // 同じアドレスになるツールがあれば、公開済みのアドレスが変わらないよう、新しい方にだけIDの末尾を付ける
+  return items.map((item, i) =>
+    items.findLastIndex((other) => other.distribution?.slug === item.distribution?.slug) === i
+      ? item
+      : { ...item, distribution: distributionPage(item.title, item.url, `-${item.id.slice(-6)}`) },
+  );
 }
 
 // --- お知らせ(手動投稿) ---------------------------------------------------------

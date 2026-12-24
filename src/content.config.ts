@@ -16,19 +16,19 @@ function readmeToSafeHtml(html: string, repo: string): string {
     allowedAttributes: {
       '*': ['id', 'align'],
       a: ['href', 'target', 'rel'],
-      img: ['src', 'alt', 'title', 'width', 'height', 'loading'],
+      img: ['src', 'alt', 'title', 'width', 'loading', 'style'],
       input: [{ name: 'type', values: ['checkbox'] }, 'checked', 'disabled'],
       ol: ['start'],
       pre: ['tabindex'],
       td: ['colspan', 'rowspan', 'style'],
       th: ['colspan', 'rowspan', 'style'],
     },
-    allowedStyles: { '*': { 'text-align': [/^(left|center|right)$/] } },
+    allowedStyles: { '*': { 'text-align': [/^(left|center|right)$/] }, img: { height: [/^\d+px$/] } },
     allowedSchemes: ['https', 'http', 'mailto'],
     transformTags: {
       // h1はページの見出し(ツール名)だけにする
       h1: 'h2',
-      a: (tagName, { href, id }) => {
+      a: (tagName, { href, name, id = name }) => {
         const attribs: Attributes = id ? { id } : {};
         if (href?.startsWith('#')) attribs.href = `#${ID_PREFIX}${href.slice(1)}`;
         else if (href) {
@@ -37,17 +37,19 @@ function readmeToSafeHtml(html: string, repo: string): string {
         }
         return { tagName, attribs };
       },
-      img: (tagName, { __astro_image_: astroImage, ...attribs }) => {
+      img: (tagName, { __astro_image_: astroImage, ...rest }) => {
         // Markdown記法の相対パスの画像は、Astroが後で差し替えるための目印(JSON)に置き換えている
-        const src: string = astroImage ? JSON.parse(astroImage).src : (attribs.src ?? '');
-        return {
-          tagName,
-          attribs: {
-            ...attribs,
-            src: resolveUrl(src, `https://raw.githubusercontent.com/${repo}/HEAD/`),
-            loading: 'lazy',
-          },
+        const { src = '', alt = '', title, width, height }: Attributes = astroImage ? JSON.parse(astroImage) : rest;
+        const attribs: Attributes = {
+          src: resolveUrl(src, `https://raw.githubusercontent.com/${repo}/HEAD/`),
+          alt,
+          loading: 'lazy',
         };
+        if (title) attribs.title = title;
+        if (width) attribs.width = width;
+        // Tailwindの初期スタイル(height: auto)が属性より優先されるため、高さだけの指定はstyleで効かせる
+        else if (height) attribs.style = `height:${parseInt(height)}px`;
+        return { tagName, attribs };
       },
       input: (tagName, attribs) => ({ tagName, attribs: { ...attribs, disabled: '' } }),
       // 横にはみ出したコードを、キーボードでもスクロールできるようにする
@@ -58,7 +60,7 @@ function readmeToSafeHtml(html: string, repo: string): string {
       }),
     },
   })
-    .replaceAll('<table>', '<div class="readme-table" role="region" aria-label="表" tabindex="0"><table>')
+    .replace(/<table[^>]*>/g, '<div class="readme-table" role="region" aria-label="表" tabindex="0">$&')
     .replaceAll('</table>', '</table></div>');
 }
 
@@ -81,7 +83,9 @@ const toolboxReadme = defineCollection({
               signal: AbortSignal.timeout(10_000),
             });
             if (!res.ok) throw new Error(`HTTP ${res.status}`);
-            const { html } = await renderMarkdown(await res.text());
+            // Astroは画像のURLをdecodeURIに通すため、「95%-green」のような裸の % があると変換全体が失敗する
+            const markdown = (await res.text()).replace(/!\[[^\]]*\]\([^)\s]*/g, (image) => image.replace(/%(?![\da-f]{2})/gi, '%25'));
+            const { html } = await renderMarkdown(markdown);
             // ページの見出しと同じツール名が二重に並ばないようにする
             const body = html.replace(/^\s*<h1[^>]*>([^<]*)<\/h1>/, (h1, text) => (text.trim() === title ? '' : h1));
             store.set({ id, data: {}, rendered: { html: readmeToSafeHtml(body, repo) } });

@@ -633,7 +633,7 @@ html.theme-transition::view-transition-new(root) {
     li:has(> input) { @apply -ml-6 list-none; }
     a { @apply text-accent-text underline underline-offset-4 hover:text-ink; }
     a:has(img)::after { @apply hidden!; }
-    img { @apply inline-block max-w-full; }
+    img { @apply inline-block max-w-full object-contain; }
     hr { @apply my-10 border-ink/10; }
     blockquote { @apply rounded-md bg-accent/8 px-5 py-4; }
     blockquote > :first-child { @apply mt-0; }
