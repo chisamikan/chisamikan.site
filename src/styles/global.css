@@ -625,7 +625,7 @@ html.theme-transition::view-transition-new(root) {
     h3 { @apply mt-9 mb-3 text-lg font-bold; }
     h4, h5, h6 { @apply mt-7 mb-2 font-bold; }
     :is(h2, h3, h4, h5, h6) { @apply scroll-mt-22 leading-snug; }
-    p, ul, ol, pre, blockquote, details, .readme-table { @apply my-5; }
+    p, ul, ol, blockquote, details, .readme-table, .readme-code { @apply my-5; }
     ul { @apply list-disc pl-6; }
     ol { @apply list-decimal pl-6; }
     li { @apply my-1.5 marker:text-ink-soft; }
@@ -639,7 +639,9 @@ html.theme-transition::view-transition-new(root) {
     blockquote > :first-child { @apply mt-0; }
     blockquote > :last-child { @apply mb-0; }
     code { @apply rounded-xs bg-ink/7 px-1.5 py-0.5 font-num text-[0.875em]; }
-    pre { @apply overflow-x-auto rounded-md border border-ink/10 bg-surface p-4 text-sm leading-relaxed; }
+    /* 右の余白はコピーボタンの分。長い行がボタンの下にもぐらないよう、枠の内側だけをスクロールさせる */
+    .readme-code { @apply relative rounded-md border border-ink/10 bg-surface pr-12; }
+    pre { @apply overflow-x-auto p-4 text-sm leading-relaxed; }
     pre code { @apply bg-transparent p-0; }
     summary { @apply cursor-pointer font-medium; }
     .readme-table { @apply overflow-x-auto; }

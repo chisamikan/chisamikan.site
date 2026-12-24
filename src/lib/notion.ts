@@ -42,6 +42,7 @@ export interface ToolboxItem {
   description: string;
   // 配布ページ(/toolbox/[slug]/)。URLがGitHubのリポジトリでなければ null
   distribution: { repo: string; slug: string; path: string } | null;
+  downloadUrl: string | null;
   createdTime: string;
 }
 
@@ -269,18 +270,19 @@ export async function getWorkHistory(): Promise<WorkItem[]> {
 
 // --- ツールボックス -------------------------------------------------------------
 
-function distributionPage(title: string, url: string | null, suffix = ''): ToolboxItem['distribution'] {
+function distributionPage(name: string, url: string | null): ToolboxItem['distribution'] {
   const repo = url?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/)?.[1];
-  if (!repo || !title.trim()) return null;
+  if (!repo || !name.trim()) return null;
   // アドレスやファイル名に使えない文字と空白は - に置き換える
-  const slug = title.trim().replace(/[\s\\/:*?"<>|#%]+/g, '-') + suffix;
+  const slug = name.trim().replace(/[\s\\/:*?"<>|#%]+/g, '-');
   return { repo, slug, path: `/toolbox/${encodeURIComponent(slug)}/` };
 }
 
 /**
  * ツールボックス用データベースを取得します。
  * Notion側のプロパティ名(想定):
- *   Name(title) / URL(url) / Image(files) / Description(rich_text)
+ *   Slug(title, 配布ページのアドレス) / Name(rich_text) / GithubUrl(url) /
+ *   DownloadUrl(url, 未入力なら非表示) / Image(files) / Description(rich_text)
  * (他のデータベースと異なり Published プロパティは前提にせず、作成日時の新しい順に全件取得する)
  */
 export async function getToolboxItems(): Promise<ToolboxItem[]> {
@@ -293,13 +295,14 @@ export async function getToolboxItems(): Promise<ToolboxItem[]> {
   const pages = await queryByCreatedTime(dbId);
   const items = pages.map((page) => {
     const props = page.properties;
-    const title = titleProp(props, 'Name');
-    const url = urlProp(props, 'URL');
+    const slug = titleProp(props, 'Slug', '');
+    const url = urlProp(props, 'GithubUrl');
     return {
       id: page.id,
-      title,
+      title: richTextProp(props, 'Name') || slug || '(無題)',
       url,
-      distribution: distributionPage(title, url),
+      distribution: distributionPage(slug, url),
+      downloadUrl: urlProp(props, 'DownloadUrl'),
       imageUrl: imageProp(page, 'toolbox'),
       sourceImageUrl: directImageUrl(page),
       description: richTextProp(props, 'Description'),
@@ -308,9 +311,9 @@ export async function getToolboxItems(): Promise<ToolboxItem[]> {
   });
   // 同じアドレスになるツールがあれば、公開済みのアドレスが変わらないよう、新しい方にだけIDの末尾を付ける
   return items.map((item, i) =>
-    items.findLastIndex((other) => other.distribution?.slug === item.distribution?.slug) === i
+    !item.distribution || items.findLastIndex((other) => other.distribution?.slug === item.distribution?.slug) === i
       ? item
-      : { ...item, distribution: distributionPage(item.title, item.url, `-${item.id.slice(-6)}`) },
+      : { ...item, distribution: distributionPage(`${item.distribution.slug}-${item.id.slice(-6)}`, item.url) },
   );
 }
 

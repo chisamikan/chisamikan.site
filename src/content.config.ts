@@ -5,6 +5,13 @@ import { getToolboxItems } from './lib/notion';
 // READMEの中の見出しのidが、ページ側のid(lightbox など)と重ならないようにする
 const ID_PREFIX = 'readme-';
 
+// コードブロックの右上に置くコピーボタン。押した時の動きは配布ページ(toolbox/[slug].astro)に書く
+const COPY_BUTTON = `<button type="button" data-copy class="group absolute top-2 right-2 inline-flex size-9 cursor-pointer items-center justify-center rounded-sm border border-ink/15 bg-surface text-ink-soft transition-colors duration-150 hover:border-ink/35 hover:text-ink [.no-js_&]:hidden">
+  <i class="fa-regular fa-copy group-data-copied:hidden" aria-hidden="true"></i>
+  <i class="fa-solid fa-check hidden text-accent-text group-data-copied:inline-block" aria-hidden="true"></i>
+  <span class="sr-only" aria-live="polite">コードをコピー</span>
+</button>`;
+
 // READMEの中の相対パスは、GitHubと同じくリポジトリの一番上を基準にする
 function resolveUrl(url: string, base: string): string {
   return URL.parse(url.replace(/^\/(?!\/)/, ''), base)?.href ?? '';
@@ -25,9 +32,9 @@ function readmeToSafeHtml(html: string, repo: string): string {
     },
     allowedStyles: { '*': { 'text-align': [/^(left|center|right)$/] }, img: { height: [/^\d+px$/] } },
     allowedSchemes: ['https', 'http', 'mailto'],
+    // ページの見出し(ツール名)と重なるため、READMEのh1は載せない
+    exclusiveFilter: ({ tag }) => tag === 'h1',
     transformTags: {
-      // h1はページの見出し(ツール名)だけにする
-      h1: 'h2',
       a: (tagName, { href, name, id = name }) => {
         const attribs: Attributes = id ? { id } : {};
         if (href?.startsWith('#')) attribs.href = `#${ID_PREFIX}${href.slice(1)}`;
@@ -61,7 +68,9 @@ function readmeToSafeHtml(html: string, repo: string): string {
     },
   })
     .replace(/<table[^>]*>/g, '<div class="readme-table" role="region" aria-label="表" tabindex="0">$&')
-    .replaceAll('</table>', '</table></div>');
+    .replaceAll('</table>', '</table></div>')
+    .replace(/<pre[^>]*>/g, `<div class="readme-code">${COPY_BUTTON}$&`)
+    .replaceAll('</pre>', '</pre></div>');
 }
 
 // ツールボックスの配布ページに載せるREADME。Markdownの変換はWorkers上(ページの生成)では動かないため、
@@ -74,7 +83,7 @@ const toolboxReadme = defineCollection({
       store.clear();
       const items = await getToolboxItems();
       await Promise.all(
-        items.map(async ({ id, title, distribution }) => {
+        items.map(async ({ id, distribution }) => {
           if (!distribution) return;
           const { repo } = distribution;
           try {
@@ -86,9 +95,7 @@ const toolboxReadme = defineCollection({
             // Astroは画像のURLをdecodeURIに通すため、「95%-green」のような裸の % があると変換全体が失敗する
             const markdown = (await res.text()).replace(/!\[[^\]]*\]\([^)\s]*/g, (image) => image.replace(/%(?![\da-f]{2})/gi, '%25'));
             const { html } = await renderMarkdown(markdown);
-            // ページの見出しと同じツール名が二重に並ばないようにする
-            const body = html.replace(/^\s*<h1[^>]*>([^<]*)<\/h1>/, (h1, text) => (text.trim() === title ? '' : h1));
-            store.set({ id, data: {}, rendered: { html: readmeToSafeHtml(body, repo) } });
+            store.set({ id, data: {}, rendered: { html: readmeToSafeHtml(html, repo) } });
           } catch (err) {
             // ツール1件の不調でサイト全体の更新を止めない。ページ側でGitHubへ案内する
             logger.warn(`READMEを取得できませんでした (${repo}): ${err}`);
