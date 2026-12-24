@@ -10,9 +10,9 @@ node_modules/
 .env.production
 
 # cloudflare
+.cloudflare/
 .wrangler/
 .dev.vars
-worker-configuration.d.ts
 
 # editor / os
 .DS_Store

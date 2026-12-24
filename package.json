@@ -12,14 +12,14 @@
     "dev": "astro dev",
     "prebuild": "node scripts/build-icons.mjs",
     "build": "astro build",
-    "preview": "wrangler dev",
-    "deploy": "npm run build && wrangler deploy",
+    "preview": "astro preview",
+    "deploy": "npm run build && cf deploy --prebuilt",
     "refresh-font-chars": "node -e \"require('node:fs').rmSync('scripts/font-base-chars.txt', { force: true })\" && npm run build",
-    "cf-typegen": "wrangler types",
+    "cf-typegen": "cf workers types",
     "postinstall": "npm run cf-typegen"
   },
   "dependencies": {
-    "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/cloudflare": "^15.0.0",
     "@astrojs/rss": "^4.0.20",
     "@astrojs/sitemap": "^3.7.8",
     "@notionhq/client": "^5.35.2",
@@ -34,9 +34,9 @@
     "@fortawesome/free-regular-svg-icons": "^7.3.1",
     "@fortawesome/free-solid-svg-icons": "^7.3.1",
     "@types/sanitize-html": "^2.16.2",
+    "cf": "^1.4.0",
     "subset-font": "^2.10.0",
-    "vite": "^8.4.4",
-    "wrangler": "^4.176.0"
+    "vite": "^8.4.4"
   },
   "overrides": {
     "miniflare": {
