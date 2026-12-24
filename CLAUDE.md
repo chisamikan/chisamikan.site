@@ -7,7 +7,7 @@
 - Astro + Tailwind v4 + Cloudflare Workers。データはNotionとRSS、BOOTHから取得します。
 - サイト全体は静的生成(SSG)で、`/api/*` だけが `export const prerender = false` でWorker上で動きます。
 - Notion・RSSの内容はビルド時に取り込みます。更新は `src/worker.ts` のCron Trigger(30分おき)がDeploy Hookで再ビルドして反映します。
-- 環境変数は、ビルド時に使うものと、APIが実行時に使うシークレットで設定場所が別です(`wrangler.toml` 末尾のコメント参照)。変数を足したら `.env.example` も更新してください。
+- 環境変数は、ビルド時に使うものと、APIが実行時に使うシークレットで設定場所が別です(`cloudflare.config.ts` 末尾のコメント参照)。変数を足したら `.env.example` も更新してください。
 
 ## 実装の注意
 

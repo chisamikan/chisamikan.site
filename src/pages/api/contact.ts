@@ -94,7 +94,7 @@ export const POST: APIRoute = async ({ request, locals }) => {
   if (!isSameOrigin(request)) {
     return json({ error: 'forbidden' }, 403);
   }
-  // Turnstileの検証などの重い処理より前に、連続送信を弾く(上限は wrangler.toml の CONTACT_RATE_LIMITER)
+  // Turnstileの検証などの重い処理より前に、連続送信を弾く(上限は cloudflare.config.ts の CONTACT_RATE_LIMITER)
   const remoteIp = request.headers.get('CF-Connecting-IP');
   if (await isRateLimited(env.CONTACT_RATE_LIMITER, remoteIp, 'api/contact')) {
     return json({ error: 'rate_limited' }, 429, { 'Retry-After': '60' });
