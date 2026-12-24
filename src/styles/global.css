@@ -617,7 +617,8 @@ html.theme-transition::view-transition-new(root) {
 
   /* 配布ページに取り込んだREADME(src/content.config.ts)。中のタグにはクラスを付けられないため、ここでまとめて指定する */
   .readme {
-    @apply leading-[1.9] text-ink;
+    /* 長い文章では、サイト共通の break-keep だと読点やリンクの直後で行が短く切れるため戻す */
+    @apply break-normal leading-[1.9] text-ink;
 
     > :first-child { @apply mt-0; }
     h2 { @apply content-heading; }
@@ -631,7 +632,7 @@ html.theme-transition::view-transition-new(root) {
     li > :is(ul, ol) { @apply my-1.5; }
     li:has(> input) { @apply -ml-6 list-none; }
     a { @apply text-accent-text underline underline-offset-4 hover:text-ink; }
-    a:has(img)::after { @apply hidden; }
+    a:has(img)::after { @apply hidden!; }
     img { @apply inline-block max-w-full; }
     hr { @apply my-10 border-ink/10; }
     blockquote { @apply rounded-md bg-accent/8 px-5 py-4; }
