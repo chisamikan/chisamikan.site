@@ -1,0 +1,64 @@
+---
+import type { GetStaticPaths } from 'astro';
+import { getEntry } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import Lightbox from '../../components/Lightbox.astro';
+import Thumbnail from '../../components/Thumbnail.astro';
+import { getToolboxItems } from '../../lib/notion';
+
+export const getStaticPaths = (async () => {
+  const items = await getToolboxItems();
+  return items.flatMap(({ distribution, ...item }) =>
+    distribution ? [{ params: { slug: distribution.slug }, props: { item, repo: distribution.repo } }] : [],
+  );
+}) satisfies GetStaticPaths;
+
+const { item, repo } = Astro.props;
+const readme = (await getEntry('toolboxReadme', item.id))?.rendered?.html;
+const repoUrl = `https://github.com/${repo}`;
+---
+
+<BaseLayout title={item.title} description={item.description || `${item.title}の配布ページです。`}>
+  <article class="page-section">
+    <nav aria-label="パンくずリスト" class="mb-5">
+      <ol class="flex flex-wrap items-center gap-x-2 text-[13px] text-ink-soft">
+        <li><a href="/" class="py-1 transition-colors duration-150 hover:text-ink">ホーム</a></li>
+        <li class="flex items-center gap-x-2">
+          <span aria-hidden="true">›</span>
+          <a href="/toolbox/" class="py-1 transition-colors duration-150 hover:text-ink">ツールボックス</a>
+        </li>
+      </ol>
+    </nav>
+
+    <div class="flex items-start gap-5">
+      {item.imageUrl && (
+        <Thumbnail imageUrl={item.imageUrl} sourceImageUrl={item.sourceImageUrl} label={`${item.title}の画像`} class="w-20 shrink-0 sm:w-36" />
+      )}
+      <div class="min-w-0 flex-1">
+        <h1 class="text-2xl font-medium leading-snug text-ink">{item.title}</h1>
+        {item.description && <p class="mt-2 text-ink/80">{item.description}</p>}
+      </div>
+    </div>
+
+    <div class="mt-8 flex flex-col gap-3 sm:flex-row">
+      <a href={`${repoUrl}/archive/HEAD.zip`} class="no-external-icon btn-glass btn-glass-accent">
+        <i class="fa-solid fa-download"></i>ZIPでダウンロード
+      </a>
+      <a href={repoUrl} target="_blank" rel="noopener noreferrer" class="btn-glass">
+        <i class="fa-brands fa-github"></i>GitHubで見る
+      </a>
+    </div>
+
+    <div class="mt-12 border-t border-ink/10 pt-10">
+      {readme ? <div class="readme" set:html={readme} /> : <p>説明はGitHubでご覧ください。</p>}
+    </div>
+
+    <div class="mt-16 text-center">
+      <a href="/toolbox/" class="btn-glass btn-wide">
+        <i class="fa-solid fa-arrow-left"></i>ツールボックス一覧へ
+      </a>
+    </div>
+  </article>
+
+  <Lightbox />
+</BaseLayout>

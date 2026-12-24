@@ -133,7 +133,11 @@ function formatPeriod(start: string | null, end: string | null) {
           </Tag>
           {props.item.description && <p class="mt-1 text-sm text-ink/70">{props.item.description}</p>}
 
-          {props.item.url && (
+          {props.item.distribution ? (
+            <a href={props.item.distribution.path} class="btn-glass btn-glass-sm mt-4 hover:text-accent-text" aria-label={`${props.item.title}を詳しく見る`}>
+              詳しく見る
+            </a>
+          ) : props.item.url && (
             <a
               href={props.item.url}
               target="_blank"

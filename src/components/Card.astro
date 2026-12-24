@@ -40,6 +40,11 @@ const artworkLabel =
   props.type === 'artwork' && props.item.nsfw ? `NSFW ${props.item.title}を拡大表示` : `${props.item.title}を拡大表示`;
 // BOOTH商品(shop)は追加日時を取得できないため対象外
 const isNew = props.type !== 'shop' && isNewItem(props.item.createdTime);
+// 配布ページがあればそこへ、なければ登録されたURL(BOOTHなど)へ直接移動する
+const toolboxLink = props.type !== 'toolbox' ? null
+  : props.item.distribution ? { href: props.item.distribution.path }
+  : props.item.url ? { href: props.item.url, target: '_blank', rel: 'noopener noreferrer' }
+  : null;
 ---
 
 {props.type === 'artwork' && (
@@ -165,11 +170,9 @@ const isNew = props.type !== 'shop' && isNewItem(props.item.createdTime);
 {props.type === 'toolbox' && (
   <figure class="glass-panel group flex h-full flex-col overflow-hidden">
     <div class="relative">
-      {props.item.url ? (
+      {toolboxLink ? (
         <a
-          href={props.item.url}
-          target="_blank"
-          rel="noopener noreferrer"
+          {...toolboxLink}
           class="no-external-icon relative block aspect-square w-full overflow-hidden bg-paper-dim"
           aria-label={`${props.item.title}を開く`}
         >
@@ -195,11 +198,9 @@ const isNew = props.type !== 'shop' && isNewItem(props.item.createdTime);
       )}
       <div class="card-overlay">
         <Tag class="line-clamp-2 font-display text-lg font-medium leading-snug text-white">
-          {props.item.url ? (
+          {toolboxLink ? (
             <a
-              href={props.item.url}
-              target="_blank"
-              rel="noopener noreferrer"
+              {...toolboxLink}
               class="pointer-events-auto transition-colors hover:text-accent"
             >
               {props.item.title}

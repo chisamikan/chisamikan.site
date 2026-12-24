@@ -58,6 +58,8 @@ export default defineConfig({
       { protocol: 'https', hostname: 'booth.pximg.net' },
     ],
   },
+  // ツールボックスのREADME(src/content.config.ts)用。コードの色分けは付けず、記号もGitHubと同じく書かれたまま表示する
+  markdown: { syntaxHighlight: false, smartypants: false },
   integrations: [
     stripComments,
     subsetFonts,

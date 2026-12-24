@@ -40,6 +40,8 @@ export interface ToolboxItem {
   // ArtworkItem.sourceImageUrl と同じ(ビルド中の画像変換の取得元にだけ使う)
   sourceImageUrl: string | null;
   description: string;
+  // 配布ページ(/toolbox/[slug]/)。URLがGitHubのリポジトリでなければ null
+  distribution: { repo: string; slug: string; path: string } | null;
   createdTime: string;
 }
 
@@ -267,6 +269,14 @@ export async function getWorkHistory(): Promise<WorkItem[]> {
 
 // --- ツールボックス -------------------------------------------------------------
 
+function distributionPage(title: string, url: string | null, suffix = ''): ToolboxItem['distribution'] {
+  const repo = url?.match(/^https:\/\/github\.com\/([\w.-]+\/[\w.-]+?)(?:\.git)?\/?$/)?.[1];
+  if (!repo || !title.trim()) return null;
+  // アドレスやファイル名に使えない文字と空白は - に置き換える
+  const slug = title.trim().replace(/[\s\\/:*?"<>|#%]+/g, '-') + suffix;
+  return { repo, slug, path: `/toolbox/${encodeURIComponent(slug)}/` };
+}
+
 /**
  * ツールボックス用データベースを取得します。
  * Notion側のプロパティ名(想定):
@@ -281,18 +291,27 @@ export async function getToolboxItems(): Promise<ToolboxItem[]> {
   }
 
   const pages = await queryByCreatedTime(dbId);
-  return pages.map((page) => {
+  const items = pages.map((page) => {
     const props = page.properties;
+    const title = titleProp(props, 'Name');
+    const url = urlProp(props, 'URL');
     return {
       id: page.id,
-      title: titleProp(props, 'Name'),
-      url: urlProp(props, 'URL'),
+      title,
+      url,
+      distribution: distributionPage(title, url),
       imageUrl: imageProp(page, 'toolbox'),
       sourceImageUrl: directImageUrl(page),
       description: richTextProp(props, 'Description'),
       createdTime: page.created_time,
     };
   });
+  // 同じアドレスになるツールがあれば、公開済みのアドレスが変わらないよう、新しい方にだけIDの末尾を付ける
+  return items.map((item, i) =>
+    items.findLastIndex((other) => other.distribution?.slug === item.distribution?.slug) === i
+      ? item
+      : { ...item, distribution: distributionPage(item.title, item.url, `-${item.id.slice(-6)}`) },
+  );
 }
 
 // --- お知らせ(手動投稿) ---------------------------------------------------------
