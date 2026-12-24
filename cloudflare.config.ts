@@ -68,3 +68,8 @@ export default defineConfig({
 //   CF_DEPLOY_HOOK_URL):
 //   Workers & Pages > このWorker > Settings > Variables and Secrets
 //   ビルド時の値はWorkerのコードに埋め込まないため、こちらに無いとAPIが動きません。
+//
+// 公開に使うコマンドはリポジトリではなく、Workers & Pages > このWorker > Settings > Build で設定しています。
+// - 本番: npx cf deploy --prebuilt --force
+//   (--force が無いと、ダッシュボードでWorkerを変更した後の自動デプロイが、設定の食い違いとみなされて止まることがある)
+// - 本番以外のブランチ: npx cf workers versions create --prebuilt
