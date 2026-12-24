@@ -206,6 +206,5 @@ export const POST: APIRoute = async ({ request, locals }) => {
     return json({ error: 'server_error', fallbackEmail }, 500);
   }
 
-  notifyInBackground('📩 新しいお問い合わせがありました。メールをご確認ください。');
   return json({ ok: true, fallbackEmail });
 };

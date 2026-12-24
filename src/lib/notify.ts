@@ -1,6 +1,6 @@
 // お問い合わせの通知。
 // - 管理者宛メール(Cloudflare Email Routing の send_email): お問い合わせ内容の唯一の保管先
-// - Discord: 新着・送信失敗を知らせるだけで、個人情報(名前・メールアドレス・本文)は含めない
+// - Discord: 送信失敗を知らせるだけで(新着はメールで分かるため送らない)、個人情報(名前・メールアドレス・本文)は含めない
 
 interface ContactNotifyPayload {
   name: string;
